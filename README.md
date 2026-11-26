@@ -48,6 +48,7 @@ CVLens-AI/
         └── cv_analyzer/
             ├── README.md
             ├── app.py               # Punto de entrada de Streamlit
+            ├── api.py               # Backend FastAPI + servidor SPA de React
             ├── models/
             │   └── cv_model.py      # Esquema Pydantic AnalisisCV
             ├── prompts/
@@ -57,7 +58,10 @@ CVLens-AI/
             │   ├── cv_evaluator.py  # Configuración de Gemini, reintentos y errores
             │   └── database.py      # Persistencia en PostgreSQL / SQLite
             └── ui/
-                └── streamlit_ui.py  # Interfaz, estado de sesión, historial y exportación
+                └── streamlit_ui.py  # Interfaz Streamlit
+└── frontend/                        # Interfaz React + Vite + Tailwind CSS
+    ├── dist/                        # Build compilado servido por FastAPI
+    └── src/
 ```
 
 ---
@@ -72,7 +76,25 @@ Copia `.env.example` a `.env` y completa tu clave de Gemini (`GOOGLE_API_KEY`) y
 cp .env.example .env
 ```
 
-### 2. Con Docker Compose (recomendado)
+### 2. Con Docker Compose — Versión React + FastAPI (recomendado)
+
+```bash
+docker compose up -d --build
+docker compose exec -w /app/app/intermedio/cv_analyzer app \
+  python -m uvicorn api:app --host 0.0.0.0 --port 8501
+```
+
+Abre **<http://localhost:8501>** en tu navegador *(FastAPI sirve tanto los endpoints `/api/...` como la aplicación React compilada en `frontend/dist`)*.
+
+*(Opcional, modo desarrollo frontend con recarga en caliente:)*
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Y abre **<http://localhost:5177>** *(requiere el backend corriendo en el puerto `8501`)*.
+
+### 3. Con Docker Compose — Versión Streamlit
 
 ```bash
 docker compose up -d --build
@@ -82,7 +104,7 @@ docker compose exec -w /app/app/intermedio/cv_analyzer app \
 
 Abre **<http://localhost:8501>** en tu navegador.
 
-### 3. Ejecución local (sin Docker)
+### 4. Ejecución local (sin Docker)
 
 ```bash
 python3 -m venv .venv
@@ -92,8 +114,9 @@ python -m pip install -r requirements.txt
 
 export GOOGLE_API_KEY="tu_clave_de_gemini"
 cd app/intermedio/cv_analyzer
-python -m streamlit run app.py --server.port=8501
+python -m uvicorn api:app --host 0.0.0.0 --port 8501
 ```
+*(O con Streamlit: `python -m streamlit run app.py --server.port=8501`.)*
 
 *(En ejecución local sin PostgreSQL, la aplicación guarda automáticamente el historial en un archivo local `cv_analyzer.db` con SQLite.)*
 
